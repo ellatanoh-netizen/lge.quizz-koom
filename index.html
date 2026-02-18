@@ -1,0 +1,553 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOOM ACADEMY - Certification Officielle</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;700&display=swap');
+
+    :root { --primary: #166534; --secondary: #064e3b; }
+
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .font-title { font-family: 'Montserrat', sans-serif; }
+    .font-serif { font-family: 'Playfair Display', serif; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-cert, #printable-cert * { visibility: visible; }
+      #printable-cert { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    }
+
+    .streak-bounce { animation: bounce 1s infinite; }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(-5%); }
+      50% { transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 px-4 py-3 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="https://lgedroitetjustice.fr/wp-content/uploads/2025/05/cropped-cropped-LOGO-2-282x300.png" class="h-10 w-auto" alt="Logo">
+        <div>
+          <h1 class="text-sm font-bold text-emerald-900 uppercase tracking-tight">KOOM ACADEMY</h1>
+          <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">LES GRAINES DE L'ESPOIR - DROIT ET JUSTICE</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="admin-btn-header" class="p-2 text-slate-300 hover:text-emerald-600 transition-colors" title="Admin">
+          <i data-lucide="shield-check"></i>
+        </button>
+        <button onclick="location.reload()" class="p-2 text-slate-300 hover:text-red-600" title="Recharger">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-container" class="max-w-4xl mx-auto p-4 md:p-8 flex-grow w-full">
+    <div class="flex items-center justify-center min-h-[400px]">
+      <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-600"></div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="w-full bg-white border-t border-slate-100 py-8 px-4 mt-auto text-center">
+    <p class="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] mb-2">LES GRAINES DE L'ESPOIR - DROIT ET JUSTICE</p>
+    <div class="text-[9px] text-slate-300 font-medium italic">KOOM ACADEMY • &copy; 2026</div>
+  </footer>
+
+  <!-- CERTIFICAT CACHÉ POUR L'IMPRESSION -->
+  <div id="printable-cert" class="hidden"></div>
+
+  <script type="module">
+    /**
+     * VERSION VERCEL/STATIC (SANS FIREBASE)
+     * - Le quiz fonctionne à 100% en statique
+     * - A la fin : redirection vers Google Form (enregistrement via Form)
+     *
+     * Pour publier sur Vercel :
+     *  - le fichier doit s'appeler exactement : index.html
+     */
+
+    // --- CONFIG LIENS ---
+    const FORM_URL = "https://forms.gle/P3CAzu6gRMDvPLb3A"; // charte/inscription (si tu veux l'utiliser)
+    const RESOURCES_URL = "https://drive.google.com/drive/folders/1CJDcw0afM5Kg_r6nrRgTT73xCOgQ567q?usp=drive_link";
+    // IMPORTANT : remplace ce lien par TON Google Form qui collecte Nom/Email/Score si besoin
+    const RESULTS_FORM_URL = "https://forms.gle/P3CAzu6gRMDvPLb3A";
+
+    // --- QUESTIONS ---
+    const QUIZ_QUESTIONS = [
+      { q: "KOOM intervient exclusivement :", o: ["Dans tout lieu demandé par la victime", "Dans des lieux publics et institutionnels", "À domicile si nécessaire"], a: 1, exp: "KOOM intervient uniquement dans des lieux publics et institutionnels pour garantir la sécurité et la neutralité de l'accompagnement." },
+      { q: "Le rôle du bénévole KOOM est :", o: ["Conseiller juridique", "Médiateur", "Accompagnant physique neutre"], a: 2, exp: "Le bénévole est un accompagnant physique neutre. Il ne donne aucun conseil juridique et n'intervient pas dans les décisions." },
+      { q: "Concernant l'audition :", o: ["Le bénévole peut toujours entrer.", "Le bénévole peut entrer uniquement si la personne accompagnée le demande et que le professionnel l'autorise.", "Le bénévole ne peut jamais entrer."], a: 1, exp: "L'entrée en audition n'est possible que sous double condition : demande explicite de la personne ET autorisation du professionnel." },
+      { q: "Si un professionnel vous propose d'entrer en audition :", o: ["Vous entrez systématiquement.", "Vous vérifiez d'abord l'accord explicite de la personne accompagnée.", "Vous refusez automatiquement."], a: 1, exp: "L'accord de la personne accompagnée prime toujours. Même si le professionnel propose l'entrée, vous devez vous assurer que la victime le souhaite." },
+      { q: "La posture KOOM repose sur :", o: ["L'influence", "La neutralité", "L'orientation décisionnelle"], a: 1, exp: "La neutralité est le pilier central de la posture KOOM. Le bénévole ne doit jamais influencer les décisions de la personne accompagnée." },
+      { q: "Le code #Entrée signifie :", o: ["Fin de mission", "Arrivée sur le lieu du rendez-vous", "Situation urgente"], a: 1, exp: "#Entrée signale à la coordinatrice que vous êtes arrivé(e) sur le lieu du rendez-vous." },
+      { q: "Le code #Alerte signifie :", o: ["Retard", "Danger immédiat", "Problème administratif"], a: 1, exp: "#Alerte indique un danger immédiat. Ce code déclenche une procédure d'urgence auprès de la coordinatrice." },
+      { q: "En cas de doute pendant une mission :", o: ["Vous décidez seul", "Vous contactez la coordinatrice", "Vous attendez la fin du rendez-vous"], a: 1, exp: "En cas de doute, la coordinatrice est votre référente. Vous ne prenez jamais de décision seul(e) pendant une mission." },
+      { q: "La confidentialité implique :", o: ["Partager l'information avec l'équipe", "Garder strictement secret ce qui est vu ou entendu", "Informer les proches"], a: 1, exp: "Tout ce qui est vu ou entendu pendant une mission est strictement confidentiel." },
+      { q: "Une mission réussie est :", o: ["Interventionniste", "Simple, cadrée et humaine", "Axée sur le conseil"], a: 1, exp: "Une bonne mission KOOM est simple, cadrée et humaine." },
+      { q: "En cas de tiers agressif :", o: ["Vous vous interposez", "Vous gardez distance et signalez", "Vous argumentez"], a: 1, exp: "Ne jamais s'interposer physiquement. Garder la distance et envoyer le code #Alerte." },
+      { q: "Le bénévole peut donner un avis juridique :", o: ["Oui si la situation est claire", "Non, jamais", "Oui si la victime insiste"], a: 1, exp: "Jamais. Donner un avis juridique dépasse le cadre du rôle KOOM et peut nuire à la personne accompagnée." },
+      { q: "Le droit au retrait signifie :", o: ["Quitter sans prévenir", "Interrompre une mission en cas de danger ou malaise", "Refuser toute mission"], a: 1, exp: "Le droit au retrait permet d'interrompre une mission si vous vous sentez en danger ou mal à l'aise." },
+      { q: "Un conflit d'intérêts existe lorsque :", o: ["Le bénévole connaît personnellement la victime", "La mission est éloignée géographiquement", "La situation est urgente"], a: 0, exp: "Connaître personnellement la victime crée un conflit d'intérêts. Il faut le signaler et décliner la mission." },
+      { q: "La certification niveau 1 est valable :", o: ["À vie", "12 mois", "6 mois"], a: 1, exp: "La certification est valable 12 mois. Un renouvellement est nécessaire." },
+      { q: "La victime vous demande : 'À ta place, tu ferais quoi ?'", o: ["Donner votre opinion", "Dire : 'Je ne peux pas décider à votre place, mais je suis là.'", "Suggérer une option"], a: 1, exp: "Cette réponse préserve la neutralité tout en maintenant un lien humain chaleureux." },
+      { q: "Après une mission, vous ressentez une forte colère.", o: ["L'exprimer à la victime", "Demander un débrief", "Contacter l'institution"], a: 1, exp: "Le débrief avec la coordinatrice est le cadre adapté pour traiter vos émotions." },
+      { q: "Vous souhaitez contacter la victime le lendemain.", o: ["Vous le faites", "Vous attendez une instruction", "Vous envoyez un message personnel"], a: 1, exp: "Tout contact hors mission doit être validé par la coordinatrice." },
+      { q: "Un agent institutionnel est désagréable.", o: ["Vous intervenez", "Vous restez neutre et informez après", "Vous argumentez sur ses obligations"], a: 1, exp: "Vous restez neutre sur le moment et débriefez ensuite avec KOOM." },
+      { q: "L'agresseur apparaît sur le parking.", o: ["Vous vous interposez", "Vous gardez distance et envoyez #Alerte", "Vous tentez de dialoguer"], a: 1, exp: "Ne jamais s'interposer ni dialoguer. Garder la distance et envoyer #Alerte." },
+      { q: "La victime vous dit : 'Je suis sûre que tu penses qu'il faut que je porte plainte.'", o: ["'Oui, je pense que c'est mieux.'", "'Je ne suis pas là pour décider, je suis là pour vous accompagner.'", "'Tout le monde penserait pareil.'"], a: 1, exp: "Cette réponse rappelle clairement votre rôle sans juger ni orienter." },
+      { q: "L'entretien dure plus longtemps et la victime vous demande de rester après pour parler.", o: ["Vous acceptez et restez longtemps pour la soutenir.", "Vous restez brièvement si le lieu est sécurisé, puis respectez le cadre.", "Vous refusez immédiatement sans explication."], a: 1, exp: "L'humanité et le cadre ne s'opposent pas. Rester brièvement est possible si le lieu est sûr." },
+      { q: "Vous constatez que la victime minimise les faits. Vous êtes convaincu(e) qu'elle est en danger.", o: ["Vous lui expliquez fermement qu'elle se trompe.", "Vous restez neutre, respectez son rythme et signalez vos inquiétudes.", "Vous contactez un proche sans l'informer."], a: 1, exp: "Respecter son rythme et signaler vos inquiétudes à la coordinatrice est la seule conduite à tenir." },
+      { q: "Après plusieurs missions, vous vous sentez très impliqué(e) émotionnellement.", o: ["C'est normal, vous continuez sans en parler.", "Vous demandez un débrief et prenez du recul si nécessaire.", "Vous acceptez davantage de missions pour 'compenser'."], a: 1, exp: "Le surinvestissement est un signal d'alerte. Le débrief vous protège." },
+      { q: "Une victime vous demande votre numéro personnel 'au cas où'.", o: ["Vous le donnez pour la rassurer.", "Vous refusez et rappelez que tout passe par le cadre KOOM.", "Vous le donnez mais en précisant de ne pas en abuser."], a: 1, exp: "Donner son numéro personnel efface la frontière professionnelle essentielle." },
+      { q: "La personne accompagnée vous demande d'entrer et le professionnel accepte.", o: ["Vous refusez par principe.", "Vous acceptez et restez strictement silencieux.", "Vous acceptez et intervenez si nécessaire."], a: 1, exp: "Vous entrez mais restez strictement silencieux, sans jamais intervenir." }
+    ];
+
+    // --- STATE ---
+    let state = {
+      view: "auth",
+      name: "",
+      email: "",
+      currentQ: 0,
+      answers: {},
+      answered: false,
+      score: 0,
+      streak: 0,
+      timeLeft: 30,
+      timer: null
+    };
+
+    // --- INIT ---
+    function init() {
+      lucide.createIcons();
+      document.getElementById("admin-btn-header").onclick = () => {
+        alert("Mode Admin désactivé dans la version statique (sans Firebase).");
+      };
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById("app-container");
+      container.innerHTML = "";
+
+      if (state.view === "auth") renderAuth(container);
+      else if (state.view === "quiz") renderQuiz(container);
+      else if (state.view === "result") renderResult(container);
+
+      lucide.createIcons();
+    }
+
+    function renderAuth(c) {
+      c.innerHTML = `
+        <div class="max-w-md mx-auto bg-white p-8 rounded-[2rem] shadow-2xl border border-slate-100 space-y-6 animate-in fade-in duration-700">
+          <div class="text-center space-y-2">
+            <div class="bg-emerald-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto text-emerald-600 mb-2 border-4 border-white shadow-inner">
+              <i data-lucide="award" class="w-10 h-10"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight uppercase">QUIZ</h2>
+            <p class="text-sm text-slate-500 font-medium">Certification officielle KOOM.</p>
+          </div>
+
+          <div class="space-y-4">
+            <div class="space-y-1">
+              <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                <i data-lucide="user" class="w-3 h-3"></i> Nom et Prénom
+              </label>
+              <input type="text" id="input-name" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-transparent focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all outline-none font-medium text-slate-800" placeholder="Identité complète" value="${escapeHtml(state.name)}">
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+                <i data-lucide="mail" class="w-3 h-3"></i> Adresse E-mail
+              </label>
+              <input type="email" id="input-email" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-transparent focus:bg-white focus:ring-2 focus:ring-emerald-500 transition-all outline-none font-medium text-slate-800" placeholder="votre@email.com" value="${escapeHtml(state.email)}">
+            </div>
+
+            <label class="flex items-start gap-3 p-5 bg-emerald-50/50 rounded-[1.5rem] cursor-pointer group hover:bg-emerald-50 transition-colors">
+              <input type="checkbox" id="input-cert" class="mt-1 h-5 w-5 rounded-lg text-emerald-600 border-emerald-200">
+              <span class="text-xs text-emerald-900 font-medium leading-relaxed">
+                Je certifie avoir suivi la formation et m'engage à respecter scrupuleusement le cadre de neutralité KOOM.
+              </span>
+            </label>
+
+            <button id="start-btn" class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white font-black py-5 rounded-2xl transition-all shadow-xl flex items-center justify-center gap-2 uppercase tracking-widest text-xs">
+              Accéder à l'Examen <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("start-btn").onclick = () => {
+        const name = document.getElementById("input-name").value.trim();
+        const email = document.getElementById("input-email").value.trim();
+        const cert = document.getElementById("input-cert").checked;
+
+        if (!name || !email || !cert) {
+          alert("Merci de renseigner Nom/Email et de cocher l'engagement.");
+          return;
+        }
+
+        state.name = name;
+        state.email = email;
+        state.view = "quiz";
+        state.currentQ = 0;
+        state.answers = {};
+        state.answered = false;
+        state.score = 0;
+        state.streak = 0;
+        state.timeLeft = 30;
+
+        startTimer();
+        render();
+      };
+    }
+
+    function renderQuiz(c) {
+      const q = QUIZ_QUESTIONS[state.currentQ];
+      const progress = ((state.currentQ + 1) / QUIZ_QUESTIONS.length) * 100;
+
+      c.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex-1">
+              <div class="flex justify-between text-[10px] font-black text-slate-400 mb-1.5 uppercase tracking-widest">
+                <span>Question ${state.currentQ + 1} / ${QUIZ_QUESTIONS.length}</span>
+                ${state.streak >= 3 ? `<span class="text-orange-500 flex items-center gap-1 streak-bounce"><i data-lucide="flame" class="w-3 h-3"></i> ${state.streak} EN SÉRIE !</span>` : ""}
+              </div>
+              <div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden shadow-inner">
+                <div class="h-full bg-emerald-600 transition-all duration-700" style="width:${progress}%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center h-16 w-16 rounded-2xl border-2 ${state.timeLeft < 10 ? "border-red-500 text-red-600" : "border-emerald-200 text-emerald-700"} bg-white shadow-xl font-black">
+              <span class="text-[10px] opacity-40 uppercase">sec</span>
+              <span class="leading-none text-2xl font-mono">${state.timeLeft}</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-10 rounded-[2.5rem] shadow-2xl border border-slate-100 space-y-8 animate-in slide-in-from-bottom-8">
+            <h3 class="text-2xl font-bold text-slate-800 leading-tight tracking-tight">${escapeHtml(q.q)}</h3>
+
+            <div class="space-y-4" id="options-container">
+              ${q.o.map((opt, i) => {
+                let style = "border-slate-100 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:translate-x-1";
+                if (state.answered) {
+                  if (i === q.a) style = "border-emerald-500 bg-emerald-50 text-emerald-800 ring-4 ring-emerald-50";
+                  else if (state.answers[state.currentQ] === i) style = "border-red-500 bg-red-50 text-red-800 ring-4 ring-red-50";
+                  else style = "opacity-40 border-slate-50 text-slate-400";
+                }
+                return `
+                  <button data-idx="${i}" ${state.answered ? "disabled" : ""} class="opt-btn w-full text-left p-5 rounded-2xl border-2 transition-all font-bold flex justify-between items-center ${style}">
+                    <span>${escapeHtml(opt)}</span>
+                    ${state.answered && i === q.a ? '<i data-lucide="check-circle" class="text-emerald-600"></i>' : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            ${state.answered ? `
+              <div class="p-6 rounded-[1.5rem] animate-in slide-in-from-top-4 ${state.answers[state.currentQ] === q.a ? "bg-emerald-600 text-white shadow-lg" : "bg-slate-800 text-slate-200 shadow-xl"}">
+                <p class="text-sm font-black flex items-center gap-2 mb-2 uppercase tracking-widest">
+                  ${state.answers[state.currentQ] === q.a ? "Bravo !" : "Note Pédagogique"}
+                </p>
+                <p class="text-sm leading-relaxed font-medium opacity-90">${escapeHtml(q.exp)}</p>
+                <button id="next-btn" class="mt-6 w-full bg-white text-slate-900 py-4 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 uppercase tracking-widest hover:scale-105 active:scale-95">
+                  ${state.currentQ === QUIZ_QUESTIONS.length - 1 ? "Finaliser le test" : "Question suivante"} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+
+      // bind option buttons
+      document.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.onclick = () => handleAnswer(parseInt(btn.dataset.idx, 10));
+      });
+
+      const nextBtn = document.getElementById("next-btn");
+      if (nextBtn) nextBtn.onclick = nextQuestion;
+    }
+
+    function handleAnswer(idx) {
+      if (state.answered) return;
+      clearInterval(state.timer);
+      state.answered = true;
+
+      const correct = idx === QUIZ_QUESTIONS[state.currentQ].a;
+      if (correct) { state.score++; state.streak++; }
+      else { state.streak = 0; }
+
+      state.answers[state.currentQ] = idx;
+      render();
+    }
+
+    function nextQuestion() {
+      if (state.currentQ < QUIZ_QUESTIONS.length - 1) {
+        state.currentQ++;
+        state.answered = false;
+        state.timeLeft = 30;
+        startTimer();
+        render();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function startTimer() {
+      clearInterval(state.timer);
+      state.timer = setInterval(() => {
+        state.timeLeft--;
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timer);
+          // réponse "non répondue" = faux
+          state.answered = true;
+          state.streak = 0;
+          state.answers[state.currentQ] = -1;
+          render();
+        } else {
+          const timerEl = document.querySelector(".font-mono");
+          if (timerEl) timerEl.textContent = state.timeLeft;
+        }
+      }, 1000);
+    }
+
+    function finishQuiz() {
+      const finalScore = Math.round((state.score / QUIZ_QUESTIONS.length) * 100);
+      state.view = "result";
+      render();
+      setTimeout(() => initSignaturePad(), 80);
+
+      // Option : ouvrir le Form de résultats avec paramètres (si tu as pré-rempli le form)
+      // window.open(buildPrefillUrl(finalScore), "_blank");
+    }
+
+    function renderResult(c) {
+      const finalPct = Math.round((state.score / QUIZ_QUESTIONS.length) * 100);
+      const passed = finalPct >= 80;
+
+      c.innerHTML = `
+        <div class="max-w-xl mx-auto text-center space-y-8 animate-in zoom-in">
+          <div class="p-12 rounded-[3rem] shadow-2xl relative overflow-hidden ${passed ? "bg-emerald-900 text-white" : "bg-slate-900 text-white"}">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl rounded-full -mr-16 -mt-16"></div>
+            <h2 class="text-6xl font-black mb-2 tracking-tighter">${finalPct}%</h2>
+            <p class="text-xs font-black opacity-60 uppercase tracking-[0.3em]">${passed ? "Certification Niveau 1" : "Session à renouveler"}</p>
+          </div>
+
+          ${passed ? `
+            <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-100 text-left space-y-6">
+              <div class="flex justify-between items-start">
+                <div class="space-y-1">
+                  <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Accompagnateur Certifié</p>
+                  <p class="text-2xl font-bold text-slate-800 leading-tight">${escapeHtml(state.name)}</p>
+                </div>
+                <div class="bg-emerald-100 p-3 rounded-2xl text-emerald-700"><i data-lucide="award"></i></div>
+              </div>
+
+              <div class="space-y-4 pt-4 border-t border-slate-50">
+                <div class="grid grid-cols-1 gap-3">
+                  <a href="${FORM_URL}" target="_blank" rel="noopener" class="bg-emerald-700 text-white p-5 rounded-2xl font-bold flex items-center justify-between group hover:bg-emerald-800 transition-all">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="file-check"></i>
+                      <span>1. Signer la charte d'engagement</span>
+                    </div>
+                    <i data-lucide="external-link" class="opacity-50"></i>
+                  </a>
+
+                  <a href="${RESOURCES_URL}" target="_blank" rel="noopener" class="bg-slate-100 text-slate-700 p-5 rounded-2xl font-bold flex items-center justify-between hover:bg-slate-200 transition-all">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="book-open"></i>
+                      <span>2. Accéder aux ressources KOOM</span>
+                    </div>
+                    <i data-lucide="external-link" class="opacity-50"></i>
+                  </a>
+
+                  <a href="${buildPrefillUrl(finalPct)}" target="_blank" rel="noopener" class="bg-white border-2 border-emerald-200 text-emerald-800 p-5 rounded-2xl font-bold flex items-center justify-between hover:bg-emerald-50 transition-all">
+                    <div class="flex items-center gap-3">
+                      <i data-lucide="clipboard-check"></i>
+                      <span>3. Enregistrer mon résultat (Form)</span>
+                    </div>
+                    <i data-lucide="external-link" class="opacity-50"></i>
+                  </a>
+                </div>
+
+                <div class="bg-slate-50 p-6 rounded-2xl">
+                  <label class="text-[10px] font-black text-slate-400 mb-3 block uppercase tracking-widest">Signature électronique (Engagement KOOM) :</label>
+                  <canvas id="sig-pad" class="w-full h-32 bg-white rounded-xl border-2 border-dashed border-slate-200 cursor-crosshair shadow-inner" width="400" height="128"></canvas>
+                  <div class="flex justify-between mt-4">
+                    <button id="clear-sig" class="text-[10px] font-black text-slate-400 flex items-center gap-1 hover:text-red-500 uppercase">
+                      <i data-lucide="eraser" class="w-3 h-3"></i> Réinitialiser
+                    </button>
+                    <button id="print-btn" class="bg-slate-900 text-white px-6 py-3 rounded-xl text-xs font-black flex items-center gap-2 hover:bg-black transition-all shadow-lg uppercase tracking-widest">
+                      <i data-lucide="download" class="w-4 h-4"></i> Télécharger le Certificat
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="bg-white p-10 rounded-[2.5rem] shadow-xl border border-slate-100 space-y-6">
+              <div class="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto text-red-500"><i data-lucide="alert-triangle"></i></div>
+              <h3 class="text-xl font-bold text-slate-800 tracking-tight">Apprentissage en cours...</h3>
+              <p class="text-sm text-slate-500 leading-relaxed font-medium">Un score de 80% est nécessaire. Relis les modules de formation.</p>
+              <div class="p-4 bg-slate-50 rounded-2xl text-[10px] font-black text-slate-400 uppercase tracking-widest">Nouvelle tentative possible immédiatement (version statique)</div>
+              <button onclick="location.reload()" class="w-full bg-slate-900 text-white py-4 rounded-xl font-black text-xs uppercase tracking-widest transition-all hover:bg-black">Retourner à la formation</button>
+            </div>
+          `}
+        </div>
+      `;
+
+      updatePrintableCert(finalPct);
+
+      const clearBtn = document.getElementById("clear-sig");
+      if (clearBtn) clearBtn.onclick = () => window.clearSig && window.clearSig();
+
+      const printBtn = document.getElementById("print-btn");
+      if (printBtn) printBtn.onclick = () => window.print();
+
+      lucide.createIcons();
+    }
+
+    function initSignaturePad() {
+      const canvas = document.getElementById("sig-pad");
+      if (!canvas) return;
+
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        drawing = true;
+        const { x, y } = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const move = (e) => {
+        if (!drawing) return;
+        const { x, y } = getPos(e);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      };
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", () => drawing = false);
+
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      canvas.addEventListener("touchend", () => drawing = false);
+
+      window.clearSig = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function updatePrintableCert(score) {
+      const cert = document.getElementById("printable-cert");
+      cert.innerHTML = `
+        <div class="h-full w-full border-[30px] border-emerald-900 p-16 flex flex-col items-center justify-between bg-white relative overflow-hidden">
+          <div class="absolute inset-0 opacity-[0.03] pointer-events-none flex items-center justify-center">
+            <img src="https://lgedroitetjustice.fr/wp-content/uploads/2025/05/cropped-cropped-LOGO-2-282x300.png" class="w-[80%] grayscale rotate-12">
+          </div>
+
+          <div class="z-10 w-full text-center">
+            <img src="https://lgedroitetjustice.fr/wp-content/uploads/2025/05/cropped-cropped-LOGO-2-282x300.png" class="h-32 mx-auto mb-12">
+            <h4 class="text-emerald-800 font-black tracking-[0.4em] text-xs mb-4 uppercase">LES GRAINES DE L'ESPOIR - DROIT ET JUSTICE</h4>
+            <h1 class="text-6xl font-serif font-bold text-slate-900 mb-2 tracking-tight">CERTIFICAT DE RÉUSSITE</h1>
+            <p class="text-xl text-slate-400 font-medium tracking-widest mb-16 italic">Validation Officielle – Dispositif KOOM</p>
+
+            <div class="w-48 h-1 bg-emerald-600 mx-auto mb-16"></div>
+
+            <p class="text-2xl text-slate-500 font-medium mb-4 uppercase tracking-tighter">Décerné à l'accompagnateur :</p>
+            <p class="text-6xl font-serif font-black text-emerald-900 mb-12 underline decoration-slate-200 underline-offset-[12px]">${escapeHtml(state.name)}</p>
+
+            <p class="text-xl leading-relaxed max-w-3xl mx-auto text-slate-600 font-medium italic">
+              A validé l'intégralité du cursus d'évaluation pour l'accompagnement physique des victimes "KOOM"
+              avec un score de <span class="text-emerald-700 font-bold">${score}%</span>.
+            </p>
+          </div>
+
+          <div class="z-10 w-full max-w-4xl grid grid-cols-3 gap-12 mt-20 text-left border-t border-slate-100 pt-16">
+            <div>
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Validité</p>
+              <p class="text-lg font-bold text-slate-800 uppercase">12 MOIS</p>
+              <p class="text-xs text-slate-400 font-medium">Jusqu'au ${new Date(Date.now() + 365*86400000).toLocaleDateString("fr-FR")}</p>
+            </div>
+
+            <div class="text-center">
+              <div class="bg-emerald-50 text-emerald-700 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-2 border-2 border-emerald-200">
+                <i data-lucide="check-circle" class="w-8 h-8"></i>
+              </div>
+              <p class="text-[9px] font-black text-emerald-600 uppercase tracking-widest">Conformité KOOM</p>
+            </div>
+
+            <div class="text-right">
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Délivré le</p>
+              <p class="text-lg font-bold text-slate-800">${new Date().toLocaleDateString("fr-FR")}</p>
+              <p class="text-[9px] text-slate-400 italic mt-2">Ella Tanoh, Présidente</p>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // --- UTIL ---
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    /**
+     * Option "pré-remplissage" :
+     * Pour que ça marche, il faut que tu remplaces ici par les entry.XXXX de TON Google Form.
+     * Sinon, ça ouvre juste le form sans préremplir.
+     */
+    function buildPrefillUrl(score) {
+      // TODO: Remplace ces IDs par ceux de TON form (préremplissage)
+      const ENTRY_NAME = "";  // ex: "entry.1234567890"
+      const ENTRY_EMAIL = ""; // ex: "entry.2345678901"
+      const ENTRY_SCORE = ""; // ex: "entry.3456789012"
+
+      if (!ENTRY_NAME || !ENTRY_EMAIL || !ENTRY_SCORE) {
+        // fallback : ouvre le form simple
+        return RESULTS_FORM_URL;
+      }
+
+      const u = new URL(RESULTS_FORM_URL);
+      u.searchParams.set(ENTRY_NAME, state.name);
+      u.searchParams.set(ENTRY_EMAIL, state.email);
+      u.searchParams.set(ENTRY_SCORE, String(score));
+      return u.toString();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
+```
